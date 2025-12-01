@@ -1,0 +1,46 @@
+<%- include('partials/header', { title: 'Aura | Home' }) %>
+<div class="container">
+  <div class="row">
+    <div class="col-2">
+      <h1>Feel the Aura <br> Be the Aura</h1>
+      <p>Success isn't always about greatness. It's about consistency. Consistent hard work gains success. Greatness will come.</p>
+      <a href="/products" class="btn">Explore Now</a>
+    </div>
+    <div class="col-2">
+      <!-- Hero image handled by background in CSS -->
+    </div>
+  </div>
+</div>
+
+<div class="categories">
+  <div class="small-container">
+    <h2 class="title">Categories</h2>
+    <div class="row">
+      <% categories.forEach(cat => { %>
+        <div class="col-3">
+          <a href="/products?<%= 'category=' + cat.category_id %>">
+            <img src="/images/<%= cat.category_name.toLowerCase().includes('jacket') ? 'jacket.jpg' : cat.category_name.toLowerCase().includes('shirt') ? 'polo.jpg' : 'pant.jpg' %>" alt="<%= cat.category_name %>">
+          </a>
+          <center><br><h2><%= cat.category_name %></h2></center>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<div class="small-container">
+  <h2 class="title">Featured Products</h2>
+  <br>
+  <div class="row">
+    <% featured.forEach(product => { %>
+      <div class="col-4">
+        <a href="/products/<%= product.product_id %>"><img src="/images/<%= (product.product_name || '').toLowerCase().includes('jacket') ? 'black jacket.jpg' : (product.product_name || '').toLowerCase().includes('polo') ? 'black polo.jpg' : (product.product_name || '').toLowerCase().includes('cargo') ? 'cargo.jpg' : (product.product_name || '').toLowerCase().includes('jean') ? 'jean.jpg' : 'white basic.jpg' %>" alt="<%= product.product_name %>"></a>
+        <h4><%= product.product_name %></h4>
+        <h5 style="color:#555;"><%= Number(product.price).toFixed(2) %> EGP</h5>
+        <button class="add-cart" data-product="<%= product.product_id %>">Add to cart</button>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

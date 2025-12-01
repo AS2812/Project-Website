@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/images/logo2.png">
+  <title><%= title || 'Aura Store' %></title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    window.__user = <%- JSON.stringify(typeof user !== 'undefined' ? user : null) %>;
+  </script>
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+  <header style="background-color: black;">
+    <div class="navbar">
+      <div class="logo">
+        <a href="/"><img src="/images/logo2.png" width="125px" alt="Aura logo"></a>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/products">Products</a></li>
+          <li><a href="#contact">Contact Us</a></li>
+          <% if (typeof user !== 'undefined' && user) { %>
+            <li><a href="/orders">Orders</a></li>
+          <% } %>
+          <% if (typeof user !== 'undefined' && user) { %>
+            <li><a href="/account">Hi, <%= user.fname %></a></li>
+            <li><a href="#" id="logout-link">Logout</a></li>
+          <% } else { %>
+            <li><a href="/account">Login</a></li>
+          <% } %>
+        </ul>
+      </nav>
+      <div class="cart-icon-container">
+        <a href="/cart">
+          <img src="/images/cart.png" class="cart" width="30" height="30" alt="Cart">
+          <span id="item-count-badge" class="item-count-badge" style="display:none;">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div id="notification-container"></div>
+
+  <!-- The rest of your page content should be rendered after this -->

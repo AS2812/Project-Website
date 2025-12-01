@@ -1,0 +1,34 @@
+<%- include('partials/header', { title: 'Products' }) %>
+<div class="small-container">
+  <div class="row">
+    <div class="col-2">
+      <h1>Shop the latest</h1>
+      <p>Browse everything in stock. Choose a category to filter.</p>
+    </div>
+    <div class="col-2" style="text-align:right;">
+      <form method="GET" action="/products">
+        <select name="category" onchange="this.form.submit()" style="padding:10px; min-width:180px;">
+          <option value="">All Categories</option>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat.category_id %>" <%= activeCategory == cat.category_id ? 'selected' : '' %>><%= cat.category_name %></option>
+          <% }) %>
+        </select>
+      </form>
+    </div>
+  </div>
+
+  <div class="row">
+    <% products.forEach(product => { %>
+      <div class="col-4">
+        <a href="/products/<%= product.product_id %>"><img src="/images/<%= (product.product_name || '').toLowerCase().includes('jacket') ? 'black jacket.jpg' : (product.product_name || '').toLowerCase().includes('polo') ? 'black polo.jpg' : (product.product_name || '').toLowerCase().includes('cargo') ? 'cargo.jpg' : (product.product_name || '').toLowerCase().includes('jean') ? 'jean.jpg' : 'white basic.jpg' %>" alt="<%= product.product_name %>"></a>
+        <h4><%= product.product_name %></h4>
+        <p style="color:#555;"><%= product.category_name %></p>
+        <h5 style="color:#555;"><%= Number(product.price).toFixed(2) %> EGP</h5>
+        <button class="add-cart" data-product="<%= product.product_id %>" <%= product.quantity <= 0 ? 'disabled' : '' %>>
+          <%= product.quantity > 0 ? 'Add to cart' : 'Out of stock' %>
+        </button>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<%- include('partials/footer') %>

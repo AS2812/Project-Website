@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura | Black Denim Jacket</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth, userId = null;
+        let isAuthReady = false;
+
+        // Utility function to safely get the cart path
+        const getCartCollectionPath = (uid) => {
+            if (!uid) {
+                console.error("User ID is not defined.");
+                return null;
+            }
+            // Private data path for the user's cart
+            return `artifacts/${appId}/users/${uid}/cartItems`;
+        };
+        
+        // Product Details for this page (Hardcoded for demonstration)
+        const productDetails = {
+            id: 'P001_WHITE_BASIC',
+            name: 'White Basic t-shirt',
+            price: 300.00,
+            image: 'images/white basic.jpg',
+            currency: 'EGP'
+        };
+
+        // --- Firebase Initialization and Authentication ---
+        async function setupFirebaseAndAuth() {
+            if (Object.keys(firebaseConfig).length === 0) {
+                console.error("Firebase configuration is missing.");
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('Debug'); // Enable Firestore logs for debugging
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        isAuthReady = true;
+                        console.log("Authenticated user ID:", userId);
+                        loadCart(); // Load cart as soon as auth is ready
+                    } else {
+                        // Sign in anonymously if no token is provided
+                        signInAnonymously(auth).then(anonUser => {
+                            userId = anonUser.user.uid;
+                            isAuthReady = true;
+                            console.log("Signed in anonymously. User ID:", userId);
+                            loadCart();
+                        });
+                    }
+                });
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                }
+
+            } catch (error) {
+                console.error("Error setting up Firebase or authentication:", error);
+            }
+        }
+
+        // --- Cart Operations ---
+
+        // Adds the current product to the Firestore cart
+        window.addToCart = async function() {
+            if (!db || !userId) {
+                console.error("Database not ready. Please wait for authentication.");
+                showNotification("Please wait, connecting to server...");
+                return;
+            }
+            
+            const cartCollectionPath = getCartCollectionPath(userId);
+            const cartItemRef = doc(db, cartCollectionPath, productDetails.id);
+            
+            try {
+                const docSnap = await getDoc(cartItemRef);
+                let newQuantity = 1;
+
+                if (docSnap.exists()) {
+                    // Item already in cart, increment quantity
+                    newQuantity = docSnap.data().quantity + 1;
+                    await updateDoc(cartItemRef, { quantity: newQuantity });
+                } else {
+                    // Item not in cart, add new document
+                    await setDoc(cartItemRef, {
+                        ...productDetails,
+                        quantity: newQuantity,
+                        addedAt: new Date().toISOString()
+                    });
+                }
+
+                showNotification(`${productDetails.name} added to cart! Quantity: ${newQuantity}`);
+
+            } catch (error) {
+                console.error("Error adding to cart:", error);
+                showNotification("Error: Could not add item to cart.");
+            }
+        };
+
+        // Sets up real-time listener for the user's cart
+        window.loadCart = function() {
+            if (!db || !userId || !isAuthReady) return;
+
+            const cartCollectionPath = getCartCollectionPath(userId);
+            const q = collection(db, cartCollectionPath);
+
+            // Listen for real-time updates
+            onSnapshot(q, (snapshot) => {
+                const cartItems = [];
+                let total = 0;
+                let itemCount = 0;
+                
+                snapshot.forEach(doc => {
+                    const item = doc.data();
+                    const subtotal = item.price * item.quantity;
+                    total += subtotal;
+                    itemCount += item.quantity;
+                    cartItems.push({ id: doc.id, ...item, subtotal });
+                });
+                
+                window.renderCart(cartItems, total, itemCount);
+                
+            }, (error) => {
+                console.error("Error listening to cart changes:", error);
+                const cartContent = document.getElementById('cart-content');
+                if(cartContent) {
+                    cartContent.innerHTML = '<p class="text-red-500">Failed to load cart data.</p>';
+                }
+            });
+        };
+
+        // Renders the cart contents in the modal and updates the badge
+        window.renderCart = function(items, total, itemCount) {
+            const cartContent = document.getElementById('cart-content');
+            const totalDisplay = document.getElementById('cart-total');
+            const itemCountBadge = document.getElementById('item-count-badge');
+            
+            itemCountBadge.textContent = itemCount;
+            itemCountBadge.style.display = itemCount > 0 ? 'flex' : 'none';
+
+            if (!cartContent || !totalDisplay) return;
+
+            if (items.length === 0) {
+                cartContent.innerHTML = '<p class="text-center p-4 text-gray-500">Your cart is empty.</p>';
+                totalDisplay.textContent = `0.00 EGP`;
+                return;
+            }
+
+            let html = items.map(item => `
+                <div class="cart-item">
+                    <img src="${item.image}" alt="${item.name}" class="cart-item-image">
+                    <div class="cart-item-details">
+                        <p class="cart-item-name">${item.name}</p>
+                        <p class="cart-item-price">${item.price.toFixed(2)} EGP x ${item.quantity}</p>
+                        <div class="cart-controls">
+                            <button class="cart-btn-sm" onclick="updateQuantity('${item.id}', ${item.quantity - 1})">-</button>
+                            <span class="cart-quantity">${item.quantity}</span>
+                            <button class="cart-btn-sm" onclick="updateQuantity('${item.id}', ${item.quantity + 1})">+</button>
+                            <button class="cart-btn-remove" onclick="removeFromCart('${item.id}')">Remove</button>
+                        </div>
+                    </div>
+                    <p class="cart-item-subtotal">${item.subtotal.toFixed(2)} EGP</p>
+                </div>
+            `).join('');
+
+            cartContent.innerHTML = html;
+            totalDisplay.textContent = `${total.toFixed(2)} EGP`;
+        };
+        
+        // Updates quantity or removes item if quantity is 0
+        window.updateQuantity = async function(productId, newQuantity) {
+            if (!db || !userId || newQuantity < 0) return;
+            
+            const cartCollectionPath = getCartCollectionPath(userId);
+            const itemRef = doc(db, cartCollectionPath, productId);
+
+            if (newQuantity === 0) {
+                await removeFromCart(productId);
+            } else {
+                try {
+                    await updateDoc(itemRef, { quantity: newQuantity });
+                } catch (error) {
+                    console.error("Error updating quantity:", error);
+                    showNotification("Error updating quantity.");
+                }
+            }
+        };
+
+        // Removes an item completely from the cart
+        window.removeFromCart = async function(productId) {
+            if (!db || !userId) return;
+
+            const cartCollectionPath = getCartCollectionPath(userId);
+            const itemRef = doc(db, cartCollectionPath, productId);
+
+            try {
+                await deleteDoc(itemRef);
+                showNotification("Item removed from cart.");
+            } catch (error) {
+                console.error("Error removing item:", error);
+                showNotification("Error removing item from cart.");
+            }
+        };
+
+        // Simulates a checkout process
+        window.proceedToCheckout = function() {
+             // In a real application, this would redirect to a checkout page,
+             // process payment, and clear the cart after success.
+            showNotification("Proceeding to Checkout! (Functionality is simulated)");
+            // Simulate clearing the cart
+            setTimeout(async () => {
+                try {
+                    const cartCollectionPath = getCartCollectionPath(userId);
+                    const q = collection(db, cartCollectionPath);
+                    const snapshot = await getDocs(q);
+                    
+                    if (!snapshot.empty) {
+                        snapshot.docs.forEach(async (d) => {
+                           await deleteDoc(d.ref);
+                        });
+                        showNotification("Order placed and cart cleared!");
+                        hideCartModal();
+                    } else {
+                        hideCartModal();
+                    }
+
+                } catch (error) {
+                    console.error("Error during simulated checkout:", error);
+                }
+            }, 1000);
+        };
+
+        // --- UI Functions ---
+
+        window.showCartModal = function() {
+            document.getElementById('cartModal').style.display = 'block';
+        };
+
+        window.hideCartModal = function() {
+            document.getElementById('cartModal').style.display = 'none';
+        };
+        
+        // Simple notification handler (to replace alert())
+        let notificationTimeout;
+        window.showNotification = function(message) {
+            const container = document.getElementById('notification-container');
+            if (!container) return;
+
+            container.textContent = message;
+            container.classList.add('show');
+            clearTimeout(notificationTimeout);
+            notificationTimeout = setTimeout(() => {
+                container.classList.remove('show');
+            }, 3000);
+        };
+
+
+        // Initialize Firebase on window load
+        window.onload = function() {
+            setupFirebaseAndAuth();
+        };
+
+    </script>
+
+</head>
+<body>
+    
+    <!-- Notification Container -->
+    <div id="notification-container"></div>
+    
+    <header style="background-color: black;">
+        <div class="navbar">
+            <div class="logo">
+                <img src="images/logo2.png" width="125px">
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="products.html">Products</a></li>
+                    <li><a href="">Contact</a></li>
+                    <li><a href="account.html">Account</a></li>
+                </ul>
+            </nav>
+            <!-- Cart Icon Container with Badge and Event -->
+            <div class="cart-icon-container" onclick="showCartModal()">
+                <img src="images/cart.png" width="30px" height="30px">
+                <span id="item-count-badge" class="item-count-badge">0</span>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Cart Modal Structure -->
+    <div id="cartModal" class="cart-modal">
+        <div class="cart-modal-content">
+            <span class="close-btn" onclick="hideCartModal()">&times;</span>
+            <h2 class="cart-title">Your Shopping Cart</h2>
+            
+            <div id="cart-content">
+                <!-- Cart items will be injected here by JavaScript -->
+            </div>
+            
+            <div class="cart-summary">
+                <span>Total:</span>
+                <span id="cart-total">0.00 EGP</span>
+            </div>
+            
+            <button class="checkout-btn" onclick="proceedToCheckout()">Proceed to Checkout</button>
+        </div>
+    </div>
+    
+    <!-- Product Detail Content -->
+    <div class="product-container">
+
+        <!-- Left: Product Image -->
+        <div class="product-image">
+            <img src="images/denim jacket.jpg">
+        </div>
+
+        <!-- Right: Product Details -->
+        <div class="product-info">
+            <h2>Black Denim Jacket</h2>
+            <p class="price">900 EGP</p>
+            <!-- Call the new JS function on click -->
+            <button class="add-cart" onclick="addToCart()">Add to Cart</button>
+        </div>
+
+    </div>
+
+    <!-- Footer Content -->
+    <div class="footer">
+    <div class="container2">
+        <div class="row">
+            <div class="footer-col-1">
+                <h3>Download Our App</h3>
+                <small style="color: #8a8a8a;">Download our App for Android and IOS mobile phones</small>
+                <div class="app-logo">
+                    <img src="images/f2.png">
+                </div>
+            </div>
+            <div class="footer-col-2">
+                <img src="images/logo2.png">
+                <p style="color: #8a8a8a;">Our Purpose is to Satistfy your dressing Style and to make you more Elegance</p>
+            </div>
+            <div class="footer-col-3">
+                <h3>Useful Links</h3>
+                <ul>
+                    <li>Home</li>
+                    <li>Products</li>
+                    <li>Offers</li>
+                    <li>Return Policy</li>
+                </ul>
+            </div>
+             <div class="footer-col-3">
+                <h3>Follow Us</h3>
+                <ul>
+                    <li>Facebook</li>
+                    <li>Instgram</li>
+                    <li>Twitter</li>
+                    <li>Youtube</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

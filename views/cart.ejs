@@ -1,0 +1,26 @@
+<%- include('partials/header', { title: 'Cart' }) %>
+<div class="small-container">
+  <h2 class="title">Your Cart</h2>
+  <div id="cart-content">
+    <p>Loading cart...</p>
+  </div>
+  <div class="cart-summary" style="justify-content: space-between; margin-top:20px;">
+    <span>Total:</span>
+    <span id="cart-total">0.00 EGP</span>
+  </div>
+  <div style="margin-top:20px;">
+    <div class="input-group">
+      <label>Shipping Address</label>
+      <textarea id="shipping-add" style="width:100%; padding:10px; border-radius:6px; border:1px solid #ccc;"></textarea>
+    </div>
+    <div class="input-group">
+      <label>Payment Method</label>
+      <select id="payment-method" style="width:100%; padding:10px; border-radius:6px; border:1px solid #ccc;">
+        <option value="cash">Cash</option>
+        <option value="visa">Visa</option>
+      </select>
+    </div>
+    <button id="checkout-btn" class="checkout-btn" style="margin-top:10px;">Proceed to Checkout</button>
+  </div>
+</div>
+<%- include('partials/footer') %>

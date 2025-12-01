@@ -1,0 +1,18 @@
+<%- include('partials/header', { title: 'Orders' }) %>
+<div class="small-container">
+  <h2 class="title">Order History</h2>
+  <div id="orders-container">
+    <% if (orders && orders.length === 0) { %>
+      <p>You do not have any orders yet.</p>
+    <% } else { %>
+      <p>Loading your orders...</p>
+    <% } %>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    if (!window.fetchOrders) return;
+    await window.fetchOrders();
+  });
+</script>
+<%- include('partials/footer') %>

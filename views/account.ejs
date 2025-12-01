@@ -1,0 +1,72 @@
+<%- include('partials/header', { title: 'Account', bodyClass: 'account-body' }) %>
+<div class="account-body" style="padding:40px 0;">
+  <div class="container3 auth-card">
+    <div class="form-tabs">
+      <button type="button" class="tab-btn active" data-tab="login">Log In</button>
+      <button type="button" class="tab-btn" data-tab="signup">Sign Up</button>
+    </div>
+
+    <div id="account-logged" class="account-logged" hidden>
+      <p class="hello">Hi, <span id="account-name"></span> 👋</p>
+      <p>You are already signed in. Go to your orders or log out.</p>
+      <div class="logged-actions">
+        <a class="btn" href="/orders">Your Orders</a>
+        <button id="logout-link-inline" type="button">Logout</button>
+      </div>
+      <hr>
+    </div>
+
+    <div id="form-message" class="form-message" hidden></div>
+
+    <form id="loginForm" class="auth-form">
+      <h2>Welcome back</h2>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" name="email" autocomplete="email" required>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" name="password" autocomplete="current-password" required>
+        <div class="input-help">At least 8 characters with letters and numbers (special chars allowed).</div>
+      </div>
+      <button type="submit">Log In</button>
+      <div class="switch">
+        Don't have an account? <span onclick="window.toggleSignup()">Sign Up</span>
+      </div>
+    </form>
+
+    <form id="signupForm" class="auth-form" style="display:none;">
+      <h2>Create account</h2>
+      <div class="input-group">
+        <label>First Name</label>
+        <input type="text" name="fname" autocomplete="given-name" required>
+      </div>
+      <div class="input-group">
+        <label>Last Name</label>
+        <input type="text" name="lname" autocomplete="family-name" required>
+      </div>
+      <div class="input-group">
+        <label>Address</label>
+        <input type="text" name="address" autocomplete="street-address" required>
+      </div>
+      <div class="input-group">
+        <label>Phone Number</label>
+        <input type="tel" name="phone" pattern="^[0-9]{7,11}$" title="Digits only, 7-11 characters">
+      </div>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" name="email" autocomplete="email" required>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" name="password" autocomplete="new-password" required>
+        <div class="input-help">Must include numbers and letters (min 8 chars, specials allowed).</div>
+      </div>
+      <button type="submit">Create Account</button>
+      <div class="switch">
+        Already have an account? <span onclick="window.toggleLogin()">Log In</span>
+      </div>
+    </form>
+  </div>
+</div>
+<%- include('partials/footer') %>
